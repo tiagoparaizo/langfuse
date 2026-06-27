@@ -26,6 +26,7 @@ import { promptChangeEventSourcing } from "@/src/features/prompts/server/promptC
 export type CreatePromptParams = CreatePromptTRPCType & {
   createdBy: string;
   prisma: PrismaClient;
+  gmud?: string | null;
   user?: { id: string; name: string | null; email: string | null };
 };
 
@@ -83,6 +84,7 @@ export const createPrompt = async ({
   prisma,
   tags,
   commitMessage,
+  gmud,
   user,
 }: CreatePromptParams) => {
   const latestPrompt = await prisma.prompt.findFirst({
@@ -153,6 +155,7 @@ export const createPrompt = async ({
         project: { connect: { id: projectId } },
         config: jsonSchema.parse(config),
         commitMessage,
+        gmud: gmud ?? null,
       },
     }),
     ...promptDependencies.map((dep) =>
@@ -309,6 +312,7 @@ export const duplicatePrompt = async ({
       projectId,
       createdBy,
       commitMessage: prompt.commitMessage,
+      gmud: prompt.gmud ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
       isActive: true,

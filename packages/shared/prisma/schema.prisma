@@ -117,6 +117,7 @@ model Organization {
   surveys                          Survey[]
   cloudSpendAlerts                 CloudSpendAlert[]
   verifiedDomains                  VerifiedDomain[]
+  ServiceNowIntegration            ServiceNowIntegration?
 
   @@map("organizations")
 }
@@ -851,6 +852,7 @@ model Prompt {
   tags             String[]           @default([])
   labels           String[]           @default([])
   commitMessage    String?            @map("commit_message")
+  gmud             String?
   PromptDependency PromptDependency[]
 
   @@unique([projectId, name, version])
@@ -1818,6 +1820,24 @@ model SlackIntegration {
 
   @@index([teamId])
   @@map("slack_integrations")
+}
+
+model ServiceNowIntegration {
+  id           String   @id @default(cuid())
+  orgId        String   @unique @map("org_id")
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  stsUrl              String  @map("sts_url")
+  clientId            String  @map("client_id")
+  secretManagerArn    String  @map("secret_manager_arn")
+  changeApiUrl        String  @map("change_api_url")
+  correlationIdHeader String  @default("x-correlation-id") @map("correlation_id_header")
+  apiKeyHeader        String  @default("x-api-key") @map("api_key_header")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("servicenow_integrations")
 }
 
 // Pending Deletions: Tracks objects (like traces) that are scheduled for batch deletion

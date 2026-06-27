@@ -130,7 +130,10 @@ const staticProviders: Provider[] = [
         image: dbUser.image,
         emailVerified: dbUser.emailVerified?.toISOString(),
         featureFlags: parseFlags(dbUser.featureFlags),
-        canCreateOrganizations: canCreateOrganizations(dbUser.email),
+        canCreateOrganizations: canCreateOrganizations(
+          dbUser.email,
+          dbUser.admin,
+        ),
         organizations: [],
       };
 
@@ -870,6 +873,7 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
                         : false,
                     canCreateOrganizations: canCreateOrganizations(
                       dbUser.email,
+                      dbUser.admin,
                     ),
                     organizations: dbUser.organizationMemberships.map(
                       (orgMembership) => {

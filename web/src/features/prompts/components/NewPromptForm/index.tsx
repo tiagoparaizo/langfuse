@@ -50,6 +50,7 @@ import usePlaygroundCache from "@/src/features/playground/page/hooks/usePlaygrou
 import { useQueryParam } from "use-query-params";
 import { usePromptNameValidation } from "@/src/features/prompts/hooks/usePromptNameValidation";
 import { useFormPersistence } from "@/src/hooks/useFormPersistence";
+import { useQueryProjectOrOrganization } from "@/src/features/projects/hooks";
 
 type NewPromptFormProps = {
   initialPrompt?: Prompt | null;
@@ -91,6 +92,7 @@ export const NewPromptForm: React.FC<NewPromptFormProps> = (props) => {
     name: initialPrompt?.name ?? (folderPath ? `${folderPath}/` : ""),
     config: JSON.stringify(initialPrompt?.config?.valueOf(), null, 2) || "{}",
     isActive: !Boolean(initialPrompt),
+    gmud: "",
     commitMessage: undefined,
   };
 
@@ -102,6 +104,9 @@ export const NewPromptForm: React.FC<NewPromptFormProps> = (props) => {
 
   const currentName = form.watch("name");
   const currentType = form.watch("type");
+  const isActive = form.watch("isActive");
+  const { organization } = useQueryProjectOrOrganization();
+  const validateGmudMutation = api.serviceNow.validateGmud.useMutation();
   const currentExtractedVariables = extractVariables(
     currentType === PromptType.Text
       ? form.watch("textPrompt")
@@ -126,7 +131,7 @@ export const NewPromptForm: React.FC<NewPromptFormProps> = (props) => {
     },
   ).data?.name;
 
-  function onSubmit(values: NewPromptFormSchemaType) {
+  async function onSubmit(values: NewPromptFormSchemaType) {
     capture(
       initialPrompt ? "prompts:update_form_submit" : "prompts:new_form_submit",
       {
@@ -139,27 +144,42 @@ export const NewPromptForm: React.FC<NewPromptFormProps> = (props) => {
 
     if (!projectId) throw Error("Project ID is not defined.");
 
+    if (values.isActive && values.gmud && organization?.id) {
+      try {
+        await validateGmudMutation.mutateAsync({
+          orgId: organization.id,
+          gmudId: values.gmud.trim(),
+        });
+      } catch (err) {
+        setFormError(
+          err instanceof Error
+            ? err.message
+            : "Erro ao validar GMUD no ServiceNow",
+        );
+        return;
+      }
+    }
+
     const { type, textPrompt, chatPrompt } = values;
 
     // TS does not narrow down type of 'prompt' property given the type of 'type' property in ternary operator
+    const commonFields = {
+      projectId,
+      name: values.name,
+      config: JSON.parse(values.config),
+      labels: values.isActive ? [PRODUCTION_LABEL] : [],
+      tags: values.type === PromptType.Chat ? undefined : undefined,
+      commitMessage: values.commitMessage,
+      gmud: values.gmud ?? undefined,
+    };
     let newPrompt: CreatePromptTRPCType;
     if (type === PromptType.Chat) {
-      newPrompt = {
-        ...values,
-        projectId,
-        type,
-        prompt: chatPrompt,
-        config: JSON.parse(values.config),
-        labels: values.isActive ? [PRODUCTION_LABEL] : [],
-      };
+      newPrompt = { ...commonFields, type, prompt: chatPrompt };
     } else {
       newPrompt = {
-        ...values,
-        projectId,
-        type,
+        ...commonFields,
+        type: PromptType.Text,
         prompt: textPrompt,
-        config: JSON.parse(values.config),
-        labels: values.isActive ? [PRODUCTION_LABEL] : [],
       };
     }
 
@@ -428,6 +448,26 @@ export const NewPromptForm: React.FC<NewPromptFormProps> = (props) => {
             </FormItem>
           )}
         />
+
+        {isActive && (
+          <FormField
+            control={form.control}
+            name="gmud"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>GMUD</FormLabel>
+                <FormDescription>
+                  Para implantar o prompt em produção, a GMUD precisa estar no
+                  estado <strong>&quot;implementar&quot;</strong>.
+                </FormDescription>
+                <FormControl>
+                  <Input placeholder="Informe o número da GMUD..." {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
 
         <FormField
           control={form.control}

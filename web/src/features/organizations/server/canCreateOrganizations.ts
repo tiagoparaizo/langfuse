@@ -2,7 +2,12 @@ import { env } from "@/src/env.mjs";
 import { hasEntitlementBasedOnPlan } from "@/src/features/entitlements/server/hasEntitlement";
 import { getSelfHostedInstancePlanServerSide } from "@/src/features/entitlements/server/getPlan";
 
-export function canCreateOrganizations(userEmail: string | null): boolean {
+export function canCreateOrganizations(
+  userEmail: string | null,
+  isAdmin = false,
+): boolean {
+  if (isAdmin) return true;
+
   const instancePlan = getSelfHostedInstancePlanServerSide();
 
   // If no allowlist is configured, or the entitlement is unavailable, allow
@@ -14,7 +19,7 @@ export function canCreateOrganizations(userEmail: string | null): boolean {
       entitlement: "self-host-allowed-organization-creators",
     })
   ) {
-    return true;
+    return false;
   }
 
   if (!userEmail) {

@@ -94,6 +94,7 @@ export const promptVersionProcessor = async (
             await enqueueAutomationAction({
               promptData: {
                 ...event.prompt,
+                gmud: event.prompt.gmud ?? null,
                 resolutionGraph: null,
               },
               action: event.action,

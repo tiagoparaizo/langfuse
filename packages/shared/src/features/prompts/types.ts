@@ -38,6 +38,7 @@ const LegacyCreateTextPromptSchema = BaseCreateTextPromptSchema;
 
 export const CreateTextPromptSchema = BaseCreateTextPromptSchema.extend({
   commitMessage: z.string().max(COMMIT_MESSAGE_MAX_LENGTH).nullish(),
+  gmud: z.string().nullish(),
 });
 
 const BaseCreateChatPromptSchema = z.object({
@@ -53,6 +54,7 @@ const LegacyCreateChatPromptSchema = BaseCreateChatPromptSchema;
 
 export const CreateChatPromptSchema = BaseCreateChatPromptSchema.extend({
   commitMessage: z.string().max(COMMIT_MESSAGE_MAX_LENGTH).nullish(),
+  gmud: z.string().nullish(),
 });
 
 export const CreatePromptSchema = z.union([

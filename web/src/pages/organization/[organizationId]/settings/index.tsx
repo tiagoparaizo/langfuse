@@ -20,6 +20,7 @@ import { useIsCloudBillingAvailable } from "@/src/ee/features/billing/utils/isCl
 import { env } from "@/src/env.mjs";
 import { OrgAuditLogsSettingsPage } from "@/src/ee/features/audit-log-viewer/OrgAuditLogsSettingsPage";
 import { useHasOrganizationAccess } from "@/src/features/rbac/utils/checkOrganizationAccess";
+import { ServiceNowSettings } from "@/src/features/servicenow/components/ServiceNowSettings";
 
 type OrganizationSettingsPage = {
   title: string;
@@ -158,6 +159,12 @@ export const getOrganizationSettingsPages = ({
     ],
     content: <SSOSettings orgId={organization.id} />,
     show: isLangfuseCloud,
+  },
+  {
+    title: "ServiceNow",
+    slug: "servicenow",
+    cmdKKeywords: ["servicenow", "gmud", "mudança", "integração", "itsm"],
+    content: <ServiceNowSettings />,
   },
   {
     title: "Projects",

@@ -16,6 +16,7 @@ export const PromptDomainSchema = z.object({
   config: jsonSchemaNullable,
   projectId: z.string(),
   commitMessage: z.string().nullable(),
+  gmud: z.string().nullable().optional(),
 });
 
 export type PromptDomain = z.infer<typeof PromptDomainSchema>;

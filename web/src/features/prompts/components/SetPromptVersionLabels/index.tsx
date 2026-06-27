@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, type ReactNode } from "react";
 import { CircleFadingArrowUp } from "lucide-react";
+import { useQueryProjectOrOrganization } from "@/src/features/projects/hooks";
 import { Button } from "@/src/components/ui/button";
 import { Input } from "@/src/components/ui/input";
 import {
@@ -48,10 +49,15 @@ export function SetPromptVersionLabels({
   const utils = api.useUtils();
   const capture = usePostHogClientCapture();
   const hasAccess = useHasProjectAccess({ projectId, scope: "prompts:CUD" });
+  const { organization } = useQueryProjectOrOrganization();
+  const [gmudError, setGmudError] = useState<string | null>(null);
+
+  const validateGmudMutation = api.serviceNow.validateGmud.useMutation();
 
   const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
   const [createdLabels, setCreatedLabels] = useState<string[]>([]);
   const [searchValue, setSearchValue] = useState("");
+  const [gmudValue, setGmudValue] = useState("");
   const labelsChanged =
     JSON.stringify([...selectedLabels].sort()) !==
     JSON.stringify([...prompt.labels].sort());
@@ -75,6 +81,7 @@ export function SetPromptVersionLabels({
       setSelectedLabels(prompt.labels);
       setCreatedLabels([]);
       setSearchValue("");
+      setGmudValue("");
     }
 
     previousIsOpenRef.current = isOpen;
@@ -102,6 +109,15 @@ export function SetPromptVersionLabels({
         return;
       }
 
+      setGmudError(null);
+
+      if (isPromotingToProduction && organization?.id) {
+        await validateGmudMutation.mutateAsync({
+          orgId: organization.id,
+          gmudId: gmudValue.trim(),
+        });
+      }
+
       await mutatePromptVersionLabels.mutateAsync({
         projectId: projectId as string,
         promptId: prompt.id,
@@ -111,7 +127,13 @@ export function SetPromptVersionLabels({
       capture("prompt_detail:apply_labels", { labels: selectedLabels });
       setIsOpen(false);
     } catch (err) {
-      console.error(err);
+      if (validateGmudMutation.error || (err instanceof Error && err.message)) {
+        setGmudError(
+          err instanceof Error ? err.message : "Erro ao validar GMUD",
+        );
+      } else {
+        console.error(err);
+      }
     }
   };
 
@@ -319,6 +341,27 @@ export function SetPromptVersionLabels({
               </InputCommandGroup>
             </InputCommandList>
           </InputCommand>
+          {isPromotingToProduction && (
+            <div className="mb-3 flex flex-col gap-1">
+              <label className="text-sm font-medium">GMUD</label>
+              <p className="text-muted-foreground text-xs">
+                Para implantar o prompt em produção, a GMUD precisa estar no
+                estado <strong>&#34;implementar&#34;</strong>.
+              </p>
+              <Input
+                placeholder="Informe o número da GMUD..."
+                value={gmudValue}
+                onChange={(e) => {
+                  setGmudValue(e.target.value);
+                  setGmudError(null);
+                }}
+                className="h-8 text-sm"
+              />
+              {gmudError && (
+                <p className="text-destructive text-xs">{gmudError}</p>
+              )}
+            </div>
+          )}
           <Button
             type="button"
             variant={
@@ -327,7 +370,9 @@ export function SetPromptVersionLabels({
                 : "default"
             }
             loading={mutatePromptVersionLabels.isPending}
-            disabled={!labelsChanged}
+            disabled={
+              !labelsChanged || (isPromotingToProduction && !gmudValue.trim())
+            }
             className="w-full"
             onClick={handleSubmitLabels}
           >
