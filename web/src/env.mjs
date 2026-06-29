@@ -261,6 +261,7 @@ export const env = createEnv({
     AUTH_WORDPRESS_CHECKS: zAuthChecks,
     AUTH_WORDPRESS_ID_TOKEN_SIGNED_RESPONSE_ALG: zIdTokenAlg,
     AUTH_DOMAINS_WITH_SSO_ENFORCEMENT: z.string().optional(),
+    LANGFUSE_AUTO_ADMIN_EMAILS: z.string().optional(),
     AUTH_IGNORE_ACCOUNT_FIELDS: z.string().optional(),
     AUTH_DISABLE_USERNAME_PASSWORD: z.enum(["true", "false"]).optional(),
     AUTH_DISABLE_SIGNUP: z.enum(["true", "false"]).optional(),
@@ -730,6 +731,7 @@ export const env = createEnv({
     AUTH_IGNORE_ACCOUNT_FIELDS: process.env.AUTH_IGNORE_ACCOUNT_FIELDS,
     AUTH_DOMAINS_WITH_SSO_ENFORCEMENT:
       process.env.AUTH_DOMAINS_WITH_SSO_ENFORCEMENT,
+    LANGFUSE_AUTO_ADMIN_EMAILS: process.env.LANGFUSE_AUTO_ADMIN_EMAILS,
     AUTH_DISABLE_USERNAME_PASSWORD: process.env.AUTH_DISABLE_USERNAME_PASSWORD,
     AUTH_DISABLE_SIGNUP: process.env.AUTH_DISABLE_SIGNUP,
     AUTH_EMAIL_VERIFICATION_REQUIRED:

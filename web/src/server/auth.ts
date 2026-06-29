@@ -794,6 +794,36 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
             },
           });
 
+          // Admin users see all organizations as OWNER
+          if (dbUser?.admin) {
+            const memberOrgIds = new Set(
+              dbUser.organizationMemberships.map((m) => m.organization.id),
+            );
+            const allOrgs = await prisma.organization.findMany({
+              where: { id: { notIn: [...memberOrgIds] } },
+              include: {
+                projects: {
+                  where: { deletedAt: { equals: null } },
+                  orderBy: { createdAt: "desc" },
+                },
+              },
+              orderBy: { createdAt: "desc" },
+            });
+            for (const org of allOrgs) {
+              dbUser.organizationMemberships.push({
+                id: `admin-synthetic-${org.id}`,
+                orgId: org.id,
+                organizationId: org.id,
+                userId: dbUser.id,
+                role: "OWNER",
+                createdAt: org.createdAt,
+                updatedAt: org.updatedAt,
+                organization: org,
+                ProjectMemberships: [],
+              } as unknown as (typeof dbUser.organizationMemberships)[number]);
+            }
+          }
+
           span.setAttribute("langfuse.user.email", dbUser?.email ?? "");
           span.setAttribute("langfuse.user.id", dbUser?.id ?? "");
           // V4 preview availability is governed by the write mode:
@@ -1044,6 +1074,21 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
                   (profile as GoogleProfile).hd?.toLowerCase(),
                 ),
               );
+            }
+          }
+
+          // Auto-promote to admin if email is in LANGFUSE_AUTO_ADMIN_EMAILS
+          if (env.LANGFUSE_AUTO_ADMIN_EMAILS) {
+            const autoAdminEmails = env.LANGFUSE_AUTO_ADMIN_EMAILS.split(",")
+              .map((e) => e.trim().toLowerCase())
+              .filter(Boolean);
+            if (autoAdminEmails.includes(email)) {
+              await prisma.user.upsert({
+                where: { email },
+                update: { admin: true },
+                create: { email, admin: true },
+              });
+              logger.info("Auto-promoted user to admin via LANGFUSE_AUTO_ADMIN_EMAILS", { email });
             }
           }
 

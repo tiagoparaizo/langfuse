@@ -144,19 +144,34 @@ export const NewPromptForm: React.FC<NewPromptFormProps> = (props) => {
 
     if (!projectId) throw Error("Project ID is not defined.");
 
-    if (values.isActive && values.gmud && organization?.id) {
-      try {
-        await validateGmudMutation.mutateAsync({
-          orgId: organization.id,
-          gmudId: values.gmud.trim(),
+    if (values.isActive && organization?.id) {
+      const snConfig = await utils.serviceNow.getConfig
+        .fetch({ orgId: organization.id })
+        .catch(() => null);
+
+      const requireGmud = snConfig?.requireGmud ?? true;
+
+      if (requireGmud && !values.gmud?.trim()) {
+        form.setError("gmud", {
+          message: "Informe o número da GMUD para implantar em produção",
         });
-      } catch (err) {
-        setFormError(
-          err instanceof Error
-            ? err.message
-            : "Erro ao validar GMUD no ServiceNow",
-        );
         return;
+      }
+
+      if (requireGmud && values.gmud?.trim()) {
+        try {
+          await validateGmudMutation.mutateAsync({
+            orgId: organization.id,
+            gmudId: values.gmud.trim(),
+          });
+        } catch (err) {
+          setFormError(
+            err instanceof Error
+              ? err.message
+              : "Erro ao validar GMUD no ServiceNow",
+          );
+          return;
+        }
       }
     }
 

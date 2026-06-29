@@ -1833,6 +1833,7 @@ model ServiceNowIntegration {
   changeApiUrl        String  @map("change_api_url")
   correlationIdHeader String  @default("x-correlation-id") @map("correlation_id_header")
   apiKeyHeader        String  @default("x-api-key") @map("api_key_header")
+  requireGmud         Boolean @default(true) @map("require_gmud")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")

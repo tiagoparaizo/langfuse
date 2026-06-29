@@ -9,30 +9,20 @@ import {
   PromptType,
 } from "@langfuse/shared";
 
-const NewPromptBaseSchema = z
-  .object({
-    name: PromptNameSchema,
-    isActive: z.boolean({
-      error: "Enter whether the prompt should go live",
-    }),
-    gmud: z.string().trim().optional(),
-    config: z.string().refine(validateJson, "Config needs to be valid JSON"),
-    commitMessage: z
-      .string()
-      .trim()
-      .max(COMMIT_MESSAGE_MAX_LENGTH)
-      .transform((val) => (val === "" ? undefined : val))
-      .optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.isActive && !data.gmud) {
-      ctx.addIssue({
-        code: "custom",
-        message: "Informe o número da GMUD para implantar em produção",
-        path: ["gmud"],
-      });
-    }
-  });
+const NewPromptBaseSchema = z.object({
+  name: PromptNameSchema,
+  isActive: z.boolean({
+    error: "Enter whether the prompt should go live",
+  }),
+  gmud: z.string().trim().optional(),
+  config: z.string().refine(validateJson, "Config needs to be valid JSON"),
+  commitMessage: z
+    .string()
+    .trim()
+    .max(COMMIT_MESSAGE_MAX_LENGTH)
+    .transform((val) => (val === "" ? undefined : val))
+    .optional(),
+});
 
 const NewChatPromptSchema = NewPromptBaseSchema.extend({
   type: z.literal(PromptType.Chat),

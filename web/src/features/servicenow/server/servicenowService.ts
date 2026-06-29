@@ -22,6 +22,12 @@ async function getClientSecret(secretManagerArn: string): Promise<string> {
   if (!response.SecretString) {
     throw new Error("Secret value is empty");
   }
+  try {
+    const parsed = JSON.parse(response.SecretString) as Record<string, unknown>;
+    if (typeof parsed.client_secret === "string") return parsed.client_secret;
+  } catch {
+    // not JSON — use raw string
+  }
   return response.SecretString;
 }
 

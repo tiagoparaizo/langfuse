@@ -7,15 +7,34 @@ import { throwIfNoOrganizationAccess } from "@/src/features/rbac/utils/checkOrga
 import { TRPCError } from "@trpc/server";
 import { validateGmud } from "./servicenowService";
 
-const ServiceNowConfigInput = z.object({
-  orgId: z.string(),
-  stsUrl: z.url(),
-  clientId: z.string().min(1),
-  secretManagerArn: z.string().min(1),
-  changeApiUrl: z.url(),
-  correlationIdHeader: z.string().min(1),
-  apiKeyHeader: z.string().min(1),
-});
+const urlSchema = z.url();
+
+const ServiceNowConfigInput = z
+  .object({
+    orgId: z.string(),
+    requireGmud: z.boolean().default(true),
+    stsUrl: z.string(),
+    clientId: z.string(),
+    secretManagerArn: z.string(),
+    changeApiUrl: z.string(),
+    correlationIdHeader: z.string(),
+    apiKeyHeader: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.requireGmud) return;
+    if (!urlSchema.safeParse(data.stsUrl).success)
+      ctx.addIssue({ code: "custom", message: "STS URL inválida", path: ["stsUrl"] });
+    if (!data.clientId)
+      ctx.addIssue({ code: "custom", message: "Client ID obrigatório", path: ["clientId"] });
+    if (!data.secretManagerArn)
+      ctx.addIssue({ code: "custom", message: "Secret Manager ARN obrigatório", path: ["secretManagerArn"] });
+    if (!urlSchema.safeParse(data.changeApiUrl).success)
+      ctx.addIssue({ code: "custom", message: "Change API URL inválida", path: ["changeApiUrl"] });
+    if (!data.correlationIdHeader)
+      ctx.addIssue({ code: "custom", message: "Correlation ID Header obrigatório", path: ["correlationIdHeader"] });
+    if (!data.apiKeyHeader)
+      ctx.addIssue({ code: "custom", message: "API Key Header obrigatório", path: ["apiKeyHeader"] });
+  });
 
 export const serviceNowRouter = createTRPCRouter({
   getConfig: protectedOrganizationProcedure
@@ -37,6 +56,7 @@ export const serviceNowRouter = createTRPCRouter({
           changeApiUrl: true,
           correlationIdHeader: true,
           apiKeyHeader: true,
+          requireGmud: true,
           updatedAt: true,
         },
       });
@@ -61,6 +81,7 @@ export const serviceNowRouter = createTRPCRouter({
           changeApiUrl: input.changeApiUrl,
           correlationIdHeader: input.correlationIdHeader,
           apiKeyHeader: input.apiKeyHeader,
+          requireGmud: input.requireGmud,
         },
         update: {
           stsUrl: input.stsUrl,
@@ -69,6 +90,7 @@ export const serviceNowRouter = createTRPCRouter({
           changeApiUrl: input.changeApiUrl,
           correlationIdHeader: input.correlationIdHeader,
           apiKeyHeader: input.apiKeyHeader,
+          requireGmud: input.requireGmud,
         },
       });
     }),

@@ -111,9 +111,30 @@ export function SetPromptVersionLabels({
 
       setGmudError(null);
 
-      if (isPromotingToProduction && organization?.id) {
+      const needsGmudCheck =
+        (isPromotingToProduction || isDemotingFromProduction) &&
+        organization?.id;
+
+      let requireGmud = true;
+      if (needsGmudCheck) {
+        const snConfig = await utils.serviceNow.getConfig
+          .fetch({ orgId: organization!.id })
+          .catch(() => null);
+        requireGmud = snConfig?.requireGmud ?? true;
+      }
+
+      if (needsGmudCheck && requireGmud && !gmudValue.trim()) {
+        setGmudError(
+          isPromotingToProduction
+            ? "Informe o número da GMUD para implantar em produção"
+            : "Informe o número da GMUD para remover o prompt de produção",
+        );
+        return;
+      }
+
+      if (needsGmudCheck && requireGmud && gmudValue.trim()) {
         await validateGmudMutation.mutateAsync({
-          orgId: organization.id,
+          orgId: organization!.id,
           gmudId: gmudValue.trim(),
         });
       }
@@ -122,6 +143,7 @@ export function SetPromptVersionLabels({
         projectId: projectId as string,
         promptId: prompt.id,
         labels: selectedLabels,
+        gmud: gmudValue.trim() || undefined,
       });
 
       capture("prompt_detail:apply_labels", { labels: selectedLabels });
@@ -341,12 +363,27 @@ export function SetPromptVersionLabels({
               </InputCommandGroup>
             </InputCommandList>
           </InputCommand>
-          {isPromotingToProduction && (
+          {prompt.labels.includes(PRODUCTION_LABEL) &&
+            selectedLabels.includes(PRODUCTION_LABEL) &&
+            prompt.gmud && (
+              <div className="mb-3 rounded-md border bg-muted px-3 py-2 text-sm">
+                <span className="text-muted-foreground">GMUD: </span>
+                <span className="font-mono font-medium">{prompt.gmud}</span>
+              </div>
+            )}
+
+          {(isPromotingToProduction || isDemotingFromProduction) && (
             <div className="mb-3 flex flex-col gap-1">
               <label className="text-sm font-medium">GMUD</label>
               <p className="text-muted-foreground text-xs">
-                Para implantar o prompt em produção, a GMUD precisa estar no
-                estado <strong>&#34;implementar&#34;</strong>.
+                {isPromotingToProduction ? (
+                  <>
+                    Para implantar o prompt em produção, a GMUD precisa estar no
+                    estado <strong>&#34;implementar&#34;</strong>.
+                  </>
+                ) : (
+                  "Informe o número da GMUD que autoriza a remoção do prompt de produção."
+                )}
               </p>
               <Input
                 placeholder="Informe o número da GMUD..."
@@ -370,9 +407,7 @@ export function SetPromptVersionLabels({
                 : "default"
             }
             loading={mutatePromptVersionLabels.isPending}
-            disabled={
-              !labelsChanged || (isPromotingToProduction && !gmudValue.trim())
-            }
+            disabled={!labelsChanged}
             className="w-full"
             onClick={handleSubmitLabels}
           >

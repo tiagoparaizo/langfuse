@@ -805,6 +805,7 @@ export const promptRouter = createTRPCRouter({
         promptId: z.string(),
         projectId: z.string(),
         labels: z.array(z.string()),
+        gmud: z.string().optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -941,6 +942,7 @@ export const promptRouter = createTRPCRouter({
             },
             data: {
               labels: newLabels,
+              ...(input.gmud !== undefined ? { gmud: input.gmud || null } : {}),
             },
           }),
         ];

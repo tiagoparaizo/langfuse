@@ -13,20 +13,40 @@ import {
 } from "@/src/components/ui/form";
 import { Input } from "@/src/components/ui/input";
 import { Button } from "@/src/components/ui/button";
+import { Switch } from "@/src/components/ui/switch";
 import Header from "@/src/components/layouts/header";
 import { useQueryProjectOrOrganization } from "@/src/features/projects/hooks";
 import { useEffect } from "react";
 import { Card } from "@/src/components/ui/card";
 import { CheckCircle } from "lucide-react";
 
-const formSchema = z.object({
-  stsUrl: z.url("Informe uma URL válida"),
-  clientId: z.string().min(1, "Campo obrigatório"),
-  secretManagerArn: z.string().min(1, "Campo obrigatório"),
-  changeApiUrl: z.url("Informe uma URL válida"),
-  correlationIdHeader: z.string().min(1, "Campo obrigatório"),
-  apiKeyHeader: z.string().min(1, "Campo obrigatório"),
-});
+const urlSchema = z.url();
+
+const formSchema = z
+  .object({
+    requireGmud: z.boolean(),
+    stsUrl: z.string(),
+    clientId: z.string(),
+    secretManagerArn: z.string(),
+    changeApiUrl: z.string(),
+    correlationIdHeader: z.string(),
+    apiKeyHeader: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.requireGmud) return;
+    if (!urlSchema.safeParse(data.stsUrl).success)
+      ctx.addIssue({ code: "custom", message: "Informe uma URL válida", path: ["stsUrl"] });
+    if (!data.clientId.trim())
+      ctx.addIssue({ code: "custom", message: "Campo obrigatório", path: ["clientId"] });
+    if (!data.secretManagerArn.trim())
+      ctx.addIssue({ code: "custom", message: "Campo obrigatório", path: ["secretManagerArn"] });
+    if (!urlSchema.safeParse(data.changeApiUrl).success)
+      ctx.addIssue({ code: "custom", message: "Informe uma URL válida", path: ["changeApiUrl"] });
+    if (!data.correlationIdHeader.trim())
+      ctx.addIssue({ code: "custom", message: "Campo obrigatório", path: ["correlationIdHeader"] });
+    if (!data.apiKeyHeader.trim())
+      ctx.addIssue({ code: "custom", message: "Campo obrigatório", path: ["apiKeyHeader"] });
+  });
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -55,6 +75,7 @@ export function ServiceNowSettings() {
         changeApiUrl: "",
         correlationIdHeader: "",
         apiKeyHeader: "",
+        requireGmud: true,
       });
     },
   });
@@ -68,6 +89,7 @@ export function ServiceNowSettings() {
       changeApiUrl: "",
       correlationIdHeader: "",
       apiKeyHeader: "",
+      requireGmud: true,
     },
   });
 
@@ -80,6 +102,7 @@ export function ServiceNowSettings() {
         changeApiUrl: config.changeApiUrl,
         correlationIdHeader: config.correlationIdHeader,
         apiKeyHeader: config.apiKeyHeader,
+        requireGmud: config.requireGmud,
       });
     }
   }, [config, form]);
@@ -112,6 +135,30 @@ export function ServiceNowSettings() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-4"
         >
+          <FormField
+            control={form.control}
+            name="requireGmud"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center justify-between rounded-md border p-3">
+                <div className="space-y-0.5">
+                  <FormLabel>Exigir GMUD</FormLabel>
+                  <FormDescription>
+                    Quando habilitado, a GMUD é obrigatória e validada no
+                    ServiceNow ao promover um prompt para produção. Quando
+                    desabilitado, o campo pode ser preenchido mas não será
+                    validado.
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+
           <FormField
             control={form.control}
             name="stsUrl"
